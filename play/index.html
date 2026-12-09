@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ManaFold Play</title>
+<meta name="theme-color" content="#0C0C0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ManaFold">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ob:#0C0C0F;--ba:#16161B;--sl:#222229;--ash:#35353F;--bl:#FF5A00;--em:#FFA21F;--ci:#8A2A00;--bo:#F2ECE6;--sm:#9C98A5;--ok:#7FD18B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;background:var(--ob);color:var(--bo);font:16px/1.4 Outfit,system-ui,sans-serif;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit}
+.hide{display:none!important}
+.screen{height:100%;display:flex;flex-direction:column}
+/* Start */
+#start{align-items:center;justify-content:center;gap:18px;padding:24px;overflow:auto}
+#start img{width:84px;height:84px;border-radius:20px}
+h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
+.sub{color:var(--sm);text-align:center;max-width:32ch;margin:0}
+.card{width:100%;max-width:380px;background:var(--ba);border:1px solid var(--ash);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:18px}
+.field{width:100%;height:52px;border-radius:14px;border:1px solid var(--ash);background:var(--ob);color:var(--bo);padding:0 14px;font-size:17px}
+.field:focus{outline:2px solid var(--bl);outline-offset:0}
+#codeIn{font-size:30px;font-weight:900;letter-spacing:.35em;text-align:center;text-transform:uppercase}
+.btn{height:52px;border-radius:26px;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.main{background:linear-gradient(135deg,var(--em),var(--bl));color:#160800}
+.btn.ghost{border:1.5px solid var(--bl);color:var(--bl)}
+.btn:disabled{opacity:.5}
+.seg{display:flex;gap:4px;background:var(--ob);border:1px solid var(--ash);border-radius:14px;padding:4px}
+.seg button{flex:1;height:40px;border-radius:10px;font-weight:800}
+.seg button.on{background:var(--bl);color:#160800}
+.row{display:flex;gap:10px;align-items:center}
+.lbl{color:var(--sm);font-size:13px;font-weight:600}
+.err{color:var(--em);font-size:14px;text-align:center;min-height:1em}
+/* Board */
+#board{position:relative}
+.top{display:flex;align-items:center;gap:6px;padding:6px 8px;height:52px;flex:none}
+.pill{display:flex;align-items:center;gap:6px;border:1px solid var(--bl);border-radius:16px;padding:4px 10px;font-weight:900;letter-spacing:.15em;color:var(--bl)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--em)}
+.dot.live{background:var(--ok)}
+.tb{height:40px;padding:0 12px;border-radius:12px;background:var(--sl);font-weight:800;font-size:13px;letter-spacing:.04em}
+.tb:disabled{opacity:.35}
+.sp{flex:1}
+.strip{display:flex;gap:4px;padding:0 6px 4px;flex:none}
+.strip button{flex:1;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 10px}
+.strip b{font-size:22px;font-weight:900}
+.strip span{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid{flex:1;display:grid;gap:4px;padding:0 6px 6px;grid-auto-rows:minmax(0,1fr)}
+.grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel{position:relative;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch}
+.panel.out{filter:grayscale(.85) brightness(.55)}
+.pname{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 8px 2px;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pname svg{width:20px;height:20px;flex:none}
+.cmds{position:relative;z-index:2;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:2px 8px}
+.cmds button{font-size:12px;font-weight:700;background:rgba(0,0,0,.35);border-radius:10px;padding:3px 8px}
+.cmds .v{margin-left:6px;font-weight:900;background:rgba(0,0,0,.35);border-radius:6px;padding:0 5px}
+.cmds button.hit{background:rgba(0,0,0,.6);color:#fff;outline:1px solid rgba(255,255,255,.4)}
+.life{flex:1;position:relative;display:flex;align-items:center;justify-content:center}
+.life .n{font-weight:900;line-height:1;font-size:clamp(56px,22vmin,200px);letter-spacing:-.03em;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.life .burst{position:absolute;top:8%;font-size:22px;font-weight:900;pointer-events:none}
+.tap{position:absolute;top:0;bottom:0;width:50%;z-index:1}
+.tap.l{left:0}.tap.r{right:0}
+.tap .sym{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;font-weight:300;opacity:.45}
+.tap.l .sym{left:14px}.tap.r .sym{right:14px}
+.tap:active{background:rgba(255,255,255,.07)}
+.ctrs{position:relative;z-index:2;display:flex;justify-content:space-between;padding:0 8px 8px}
+.ctrs button{background:rgba(0,0,0,.35);border-radius:12px;padding:6px 12px;font-weight:800;font-size:13px;letter-spacing:.04em}
+.ctrs b{font-size:18px;margin-left:4px}
+.outtag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;font-weight:900;font-size:28px;letter-spacing:.2em;pointer-events:none}
+/* Sheets */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom))}
+.sheet{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--ba);border:1px solid var(--ash);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sheet h2{margin:0;font-size:20px;color:var(--bl)}
+.seats{display:flex;flex-wrap:wrap;gap:8px}
+.seats button{height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ash);font-weight:700}
+.seats button.on{border-color:var(--bl);font-weight:900}
+.cd{display:flex;align-items:center;gap:8px}
+.cd span{flex:1;font-weight:700}
+.cd b{width:44px;text-align:center;font-size:22px}
+.cd button{width:52px;height:52px;border-radius:14px;background:var(--sl);font-size:26px;font-weight:800}
+.log{font-size:13px;color:var(--sm);display:flex;flex-direction:column;gap:3px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--sl);border:1px solid var(--ash);padding:10px 16px;border-radius:14px;z-index:20;font-weight:600}
+@media (orientation:landscape){.grid.mine{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:auto}}
+</style>
+</head>
+<body>
+<section id="start" class="screen">
+  <img src="icons/icon-192.png" alt="">
+  <h1>ManaFold Play</h1>
+  <p class="sub">Join your table's live game. Every phone stays in step.</p>
+  <div class="card">
+    <label class="lbl" for="nameIn">Your name</label>
+    <input id="nameIn" class="field" maxlength="30" autocomplete="nickname" placeholder="e.g. Sam">
+  </div>
+  <div class="card">
+    <h2>Join a game</h2>
+    <input id="codeIn" class="field" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" inputmode="text">
+    <button id="joinBtn" class="btn main">Join</button>
+  </div>
+  <div class="card">
+    <h2>Host a game</h2>
+    <div class="row"><span class="lbl" style="width:64px">Players</span><div class="seg" id="segCount" style="flex:1"><button data-v="4" class="on">4</button><button data-v="3">3</button><button data-v="2">2</button></div></div>
+    <div class="row"><span class="lbl" style="width:64px">Life</span><div class="seg" id="segLife" style="flex:1"><button data-v="40" class="on">40</button><button data-v="30">30</button><button data-v="20">20</button></div></div>
+    <button id="hostBtn" class="btn ghost">Host</button>
+  </div>
+  <p id="startErr" class="err"></p>
+  <p class="sub" style="font-size:13px">On iPhone: tap Share, then Add to Home Screen, to keep it as an app.</p>
+</section>
+
+<section id="board" class="screen hide">
+  <div class="top">
+    <button class="pill" id="roomPill"><span class="dot" id="dot"></span><span id="codeTxt"></span></button>
+    <span class="sp"></span>
+    <button class="tb" id="viewBtn">MY SEATS</button>
+    <button class="tb" id="undoBtn" disabled>UNDO</button>
+    <button class="tb" id="menuBtn">MENU</button>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<div id="sheetHost"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
