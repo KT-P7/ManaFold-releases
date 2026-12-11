@@ -49,7 +49,7 @@ async function host() {
     const c = newCode();
     const now = Date.now();
     const s = {};
-    for (let i = 0; i < 4; i++) s[i] = { name: i === 0 && me ? me : "Player " + (i + 1), color: i, life: start, poison: 0, tax: 0 };
+    for (let i = 0; i < 6; i++) s[i] = { name: i === 0 && me ? me : "Player " + (i + 1), color: i, life: start, poison: 0, tax: 0 };
     const res = await fb.runTransaction(fb.ref(db, "rooms/" + c), (cur) => {
       if (cur && cur.last && cur.last > now - 12 * 3600e3) return; // in use: abort
       return { v: 1, host: uid, created: now, last: now, count, start, monarch: -1, s };
@@ -137,7 +137,7 @@ function flushLog() {
     const who = seat(i).name, sign = d > 0 ? "+" + d : "−" + -d;
     if (f === "life") lines.push(who + " " + sign);
     else if (f === "poison") lines.push(who + " poison " + sign);
-    else if (f === "cmd") lines.push(who + " cmd dmg from " + seat(j).name + " " + sign);
+    else if (f === "cmd") lines.push(who + " cmd dmg from " + seat(+j % PARTNER_KEY).name + (+j >= PARTNER_KEY ? " (partner)" : "") + " " + sign);
   }
   logBuf = {};
   if (!lines.length) return;
@@ -148,7 +148,7 @@ function setField(path, value) { if (roomRef) fb.update(roomRef, { [path]: value
 
 function newGame() {
   const u = { last: fb.serverTimestamp(), monarch: -1 };
-  for (let i = 0; i < 4; i++) { u[`s/${i}/life`] = room.start || 40; u[`s/${i}/poison`] = 0; u[`s/${i}/tax`] = 0; u[`s/${i}/cmd`] = null; u[`s/${i}/x`] = null; }
+  for (let i = 0; i < 6; i++) { u[`s/${i}/life`] = room.start || 40; u[`s/${i}/poison`] = 0; u[`s/${i}/tax`] = 0; u[`s/${i}/cmd`] = null; u[`s/${i}/x`] = null; }
   fb.update(roomRef, u); undo = []; $("undoBtn").disabled = true;
 }
 
@@ -158,10 +158,21 @@ function seat(i) {
   const cmd = s.cmd || {};
   const life = s.life ?? 40, poison = s.poison ?? 0, tax = s.tax ?? 0;
   const out = life <= 0 || poison >= 10 || Object.values(cmd).some((v) => v >= 21);
-  return { i: +i, name: s.name || "Player " + (+i + 1), color: COLOURS[(s.color ?? +i) % COLOURS.length], life, poison, tax, cmd, out };
+  return { i: +i, name: s.name || "Player " + (+i + 1), color: COLOURS[(s.color ?? +i) % COLOURS.length], life, poison, tax, cmd, out, partner: s.pt === 1 };
 }
-function active() { const n = Math.min(4, Math.max(2, room?.count || 4)); return [...Array(n).keys()].map(seat); }
+function active() { const n = Math.min(6, Math.max(2, room?.count || 4)); return [...Array(n).keys()].map(seat); }
 function myName() { return ($("nameIn").value || store.get("name", "")).trim().slice(0, 30); }
+
+// Every commander that can hit seat p: each opponent's, plus their partner's (key + 100).
+const PARTNER_KEY = 100;
+function sources(p, seats) {
+  const out = [];
+  seats.filter((o) => o.i !== p.i).forEach((o) => {
+    out.push({ key: o.i, label: o.name });
+    if (o.partner) out.push({ key: o.i + PARTNER_KEY, label: o.name + " (partner)" });
+  });
+  return out;
+}
 
 // ---------- Drawing ----------
 const CROWN = '<svg viewBox="0 0 24 24"><path fill="#E8C26A" d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4z"/></svg>';
@@ -189,12 +200,12 @@ function render() {
   const others = showMine ? seats.filter((p) => !mySeats.includes(p.i)) : [];
   // Only rebuild when the layout changes; otherwise just update the numbers, so a finger held
   // on a panel never loses the element it's pressing.
-  const key = JSON.stringify([showMine, shown.map((p) => [p.i, p.name, p.color, p.out]), others.map((p) => [p.i, p.name, p.color, p.out]), seats.map((p) => p.name), room.monarch]);
+  const key = JSON.stringify([showMine, shown.map((p) => [p.i, p.name, p.color, p.out]), others.map((p) => [p.i, p.name, p.color, p.out]), seats.map((p) => [p.name, p.partner]), room.monarch]);
   if (key !== layoutKey) {
     layoutKey = key;
     strip.classList.toggle("hide", others.length === 0);
     strip.innerHTML = others.map((p) => `<button data-seat="${p.i}" style="background:${p.color}59"><span>${esc(p.name)}</span><b id="st-${p.i}"></b></button>`).join("");
-    grid.className = "grid" + (showMine ? " mine" : "") + (!showMine && shown.length === 4 ? " c2" : "");
+    grid.className = "grid" + (showMine ? " mine" : "") + (!showMine && shown.length === 4 ? " c2" : "") + (!showMine && shown.length >= 5 ? " c3" : "");
     grid.innerHTML = shown.map((p) => panel(p, seats)).join("");
   }
   const txt = (id, v) => { const el = $(id); if (el && el.textContent !== String(v)) el.textContent = v; };
@@ -203,17 +214,23 @@ function render() {
     txt("lf-" + p.i, p.life); txt("po-" + p.i, p.poison); txt("tx-" + p.i, p.tax);
     const b = bursts[p.i] && Date.now() - bursts[p.i].t < 1600 ? bursts[p.i].v : 0;
     txt("bu-" + p.i, b ? (b > 0 ? "+" + b : "−" + -b) : "");
-    seats.forEach((o) => {
-      const el = $(`cv-${p.i}-${o.i}`); if (!el) return;
-      const v = p.cmd[o.i] || 0;
-      txt(`cv-${p.i}-${o.i}`, v); el.parentElement.classList.toggle("hit", v > 0);
+    const most = Math.max(0, ...Object.values(p.cmd));
+    const ct = $("ct-" + p.i); if (ct) { txt("ct-" + p.i, most); ct.parentElement.classList.toggle("hit", most > 0); }
+    sources(p, seats).forEach((s) => {
+      const el = $(`cv-${p.i}-${s.key}`); if (!el) return;
+      const v = p.cmd[s.key] || 0;
+      txt(`cv-${p.i}-${s.key}`, v); el.parentElement.classList.toggle("hit", v > 0);
     });
   });
   if (sheet) drawSheet();
 }
 
 function panel(p, seats) {
-  const chips = seats.filter((o) => o.i !== p.i).map((o) => `<button data-cmd="${p.i}">${esc(o.name)}<span class="v" id="cv-${p.i}-${o.i}"></span></button>`).join("");
+  const src = sources(p, seats);
+  // Lots of opponents: one button that opens every commander's damage, like the Android board.
+  const chips = src.length > 3
+    ? `<button data-cmd="${p.i}">CMDR DMG<span class="v" id="ct-${p.i}"></span></button>`
+    : src.map((s) => `<button data-cmd="${p.i}">${esc(s.label)}<span class="v" id="cv-${p.i}-${s.key}"></span></button>`).join("");
   const monarch = room.monarch === p.i ? CROWN : "";
   return `<div class="panel${p.out ? " out" : ""}" style="background:linear-gradient(160deg,${p.color},${p.color}AA 60%,#0C0C0F)">
     <button class="pname" data-name="${p.i}">${monarch}${esc(p.name)}</button>
@@ -249,7 +266,8 @@ function drawSheet() {
     html = `<h2>${esc(p.name)}</h2>
       <div class="row"><input id="renameIn" class="field" maxlength="30" value="${esc(p.name)}"><button class="tb" data-rename="${p.i}" style="height:52px">SAVE</button></div>
       <div class="lbl">Commander damage taken</div>
-      ${seats.filter((o) => o.i !== p.i).map((o) => `<div class="cd"><span>from ${esc(o.name)}</span><button data-cd="${p.i}/${o.i}" data-d="-1">−</button><b>${p.cmd[o.i] || 0}</b><button data-cd="${p.i}/${o.i}" data-d="1">+</button></div>`).join("")}
+      ${sources(p, seats).map((s) => `<div class="cd"><span>from ${esc(s.label)}</span><button data-cd="${p.i}/${s.key}" data-d="-1">−</button><b>${p.cmd[s.key] || 0}</b><button data-cd="${p.i}/${s.key}" data-d="1">+</button></div>`).join("")}
+      <button class="btn ghost" data-partner="${p.i}">${p.partner ? "Partner commanders: on" : "Partner commanders: off"}</button>
       <button class="btn ghost" data-monarch="${p.i}">${room.monarch === p.i ? "Take away the Monarch" : "Give the Monarch"}</button>
       <button class="btn main" data-close>Done</button>`;
   } else if (sheet.kind === "menu") {
@@ -318,6 +336,8 @@ document.addEventListener("click", (e) => {
     $("renameIn").blur(); closeSheet();
   } else if ((el = q("[data-monarch]"))) {
     const i = +el.dataset.monarch; setField("monarch", room.monarch === i ? -1 : i); closeSheet();
+  } else if ((el = q("[data-partner]"))) {
+    const i = +el.dataset.partner; setField(`s/${i}/pt`, seat(i).partner ? 0 : 1);
   } else if (q("[data-newgame]")) { newGame(); closeSheet(); }
   else if (q("[data-leave]")) leave();
   else if ((el = q("[data-open]"))) openSheet(el.dataset.open);

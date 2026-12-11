@@ -91,7 +91,9 @@ h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
 .cd button{width:52px;height:52px;border-radius:14px;background:var(--sl);font-size:26px;font-weight:800}
 .log{font-size:13px;color:var(--sm);display:flex;flex-direction:column;gap:3px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--sl);border:1px solid var(--ash);padding:10px 16px;border-radius:14px;z-index:20;font-weight:600}
-@media (orientation:landscape){.grid.mine{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:auto}}
+.grid.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.c3 .life .n{font-size:clamp(44px,14vmin,120px)}
+@media (orientation:landscape){.grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.mine{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:auto}}
 </style>
 </head>
 <body>
@@ -110,7 +112,7 @@ h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
   </div>
   <div class="card">
     <h2>Host a game</h2>
-    <div class="row"><span class="lbl" style="width:64px">Players</span><div class="seg" id="segCount" style="flex:1"><button data-v="4" class="on">4</button><button data-v="3">3</button><button data-v="2">2</button></div></div>
+    <div class="row"><span class="lbl" style="width:64px">Players</span><div class="seg" id="segCount" style="flex:1"><button data-v="6">6</button><button data-v="5">5</button><button data-v="4" class="on">4</button><button data-v="3">3</button><button data-v="2">2</button></div></div>
     <div class="row"><span class="lbl" style="width:64px">Life</span><div class="seg" id="segLife" style="flex:1"><button data-v="40" class="on">40</button><button data-v="30">30</button><button data-v="20">20</button></div></div>
     <button id="hostBtn" class="btn ghost">Host</button>
   </div>
