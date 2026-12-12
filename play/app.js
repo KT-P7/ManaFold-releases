@@ -228,9 +228,8 @@ function render() {
 function panel(p, seats) {
   const src = sources(p, seats);
   // Lots of opponents: one button that opens every commander's damage, like the Android board.
-  const chips = src.length > 3
-    ? `<button data-cmd="${p.i}">CMDR DMG<span class="v" id="ct-${p.i}"></span></button>`
-    : src.map((s) => `<button data-cmd="${p.i}">${esc(s.label)}<span class="v" id="cv-${p.i}-${s.key}"></span></button>`).join("");
+  void src;
+  const chips = `<button data-cmd="${p.i}">CMDR DMG<span class="v" id="ct-${p.i}"></span></button>`;
   const monarch = room.monarch === p.i ? CROWN : "";
   return `<div class="panel${p.out ? " out" : ""}" style="background:linear-gradient(160deg,${p.color},${p.color}AA 60%,#0C0C0F)">
     <button class="pname" data-name="${p.i}">${monarch}${esc(p.name)}</button>
@@ -369,7 +368,7 @@ $("codeIn").addEventListener("input", (e) => { e.target.value = e.target.value.t
 $("codeIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("joinBtn").click(); });
 $("nameIn").value = store.get("name", "");
 $("nameIn").addEventListener("input", (e) => store.set("name", e.target.value.trim().slice(0, 30)));
-mineOnly = store.get("mineOnly", true);
+mineOnly = store.get("mineOnly", !(Math.min(innerWidth, innerHeight) >= 600 || innerWidth >= 900));
 // A link like …/#K7QX fills the code in.
 const fromLink = location.hash.replace("#", "").toUpperCase();
 if (/^[A-HJ-NP-Z2-9]{4}$/.test(fromLink)) $("codeIn").value = fromLink;

@@ -58,26 +58,27 @@ h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
 .strip span{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grid{flex:1;display:grid;gap:4px;padding:0 6px 6px;grid-auto-rows:minmax(0,1fr)}
 .grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.panel{position:relative;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch}
+.panel{position:relative;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;container-type:size}
 .panel.out{filter:grayscale(.85) brightness(.55)}
-.pname{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 8px 2px;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pname svg{width:20px;height:20px;flex:none}
+.pname{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 8px 2px;font-weight:800;font-size:clamp(16px,6cqmin,40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pname svg{width:1.2em;height:1.2em;flex:none}
 .cmds{position:relative;z-index:2;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:2px 8px}
-.cmds button{font-size:12px;font-weight:700;background:rgba(0,0,0,.35);border-radius:10px;padding:3px 8px}
+.cmds button{font-size:clamp(13px,4cqmin,26px);font-weight:800;letter-spacing:.04em;background:rgba(0,0,0,.35);border-radius:999px;padding:.45em 1em;min-height:40px}
 .cmds .v{margin-left:6px;font-weight:900;background:rgba(0,0,0,.35);border-radius:6px;padding:0 5px}
 .cmds button.hit{background:rgba(0,0,0,.6);color:#fff;outline:1px solid rgba(255,255,255,.4)}
 .life{flex:1;position:relative;display:flex;align-items:center;justify-content:center}
-.life .n{font-weight:900;line-height:1;font-size:clamp(56px,22vmin,200px);letter-spacing:-.03em;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.35)}
-.life .burst{position:absolute;top:8%;font-size:22px;font-weight:900;pointer-events:none}
-.tap{position:absolute;top:0;bottom:0;width:50%;z-index:1}
+.life .n{font-weight:900;line-height:1;font-size:clamp(56px,34cqmin,320px);letter-spacing:-.03em;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.life .burst{position:absolute;top:6%;font-size:clamp(22px,7cqmin,56px);font-weight:900;pointer-events:none}
+.tap{position:absolute;top:0;bottom:0;width:50%;z-index:1;cursor:pointer}
 .tap.l{left:0}.tap.r{right:0}
-.tap .sym{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;font-weight:300;opacity:.45}
-.tap.l .sym{left:14px}.tap.r .sym{right:14px}
+.tap .sym{position:absolute;top:50%;transform:translateY(-50%);width:clamp(44px,15cqmin,120px);height:clamp(44px,15cqmin,120px);border-radius:50%;background:rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;font-size:clamp(28px,10cqmin,80px);font-weight:400;line-height:1;opacity:.8}
+.tap.l .sym{left:5%}.tap.r .sym{right:5%}
+.tap:hover .sym{opacity:1;background:rgba(0,0,0,.32)}
 .tap:active{background:rgba(255,255,255,.07)}
-.ctrs{position:relative;z-index:2;display:flex;justify-content:space-between;padding:0 8px 8px}
-.ctrs button{background:rgba(0,0,0,.35);border-radius:12px;padding:6px 12px;font-weight:800;font-size:13px;letter-spacing:.04em}
-.ctrs b{font-size:18px;margin-left:4px}
-.outtag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;font-weight:900;font-size:28px;letter-spacing:.2em;pointer-events:none}
+.ctrs{position:relative;z-index:2;display:flex;justify-content:space-between;padding:0 3cqmin 3cqmin}
+.ctrs button{background:rgba(0,0,0,.35);border-radius:12px;padding:.45em .9em;font-weight:800;font-size:clamp(13px,4cqmin,26px);letter-spacing:.04em;min-height:40px}
+.ctrs b{font-size:1.4em;margin-left:.3em}
+.outtag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;font-weight:900;font-size:clamp(28px,10cqmin,80px);letter-spacing:.2em;pointer-events:none}
 /* Sheets */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom))}
 .sheet{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--ba);border:1px solid var(--ash);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -94,6 +95,14 @@ h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
 .grid.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid.c3 .life .n{font-size:clamp(44px,14vmin,120px)}
 @media (orientation:landscape){.grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.mine{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:auto}}
+@media (min-width:900px){
+.grid.mine{width:min(100%,1000px);margin:0 auto}
+.strip{width:min(100%,1000px);margin:0 auto}
+.strip button{height:56px}.strip b{font-size:28px}.strip span{font-size:16px}
+.top{height:60px;padding:8px 12px}.tb{height:44px;font-size:14px;padding:0 16px}
+.scrim{align-items:center}
+.strip button,.tb,.pill,.btn,.seats button,.cd button{cursor:pointer}
+}
 </style>
 </head>
 <body>
