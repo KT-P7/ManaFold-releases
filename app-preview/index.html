@@ -32,7 +32,6 @@
     try { ok = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0])); } catch (e) {}
     if (!ok) { document.getElementById('loading').style.display = 'none'; document.getElementById('old').style.display = 'block'; return; }
     var s = document.createElement('script'); s.src = 'manafold.js'; document.body.appendChild(s);
-    var t = setInterval(function () { if (document.querySelector('canvas')) { document.getElementById('loading').remove(); clearInterval(t); } }, 200);
   })();
 </script>
 </body>
