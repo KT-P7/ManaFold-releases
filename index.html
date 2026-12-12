@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get ManaFold</title>
+<meta name="description" content="A Commander companion: live life totals shared across every phone at the table, deck tools and game history.">
+<meta name="theme-color" content="#0C0C0F">
+<link rel="icon" href="play/icons/icon-192.png">
+<link rel="apple-touch-icon" href="play/icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ob:#0C0C0F;--ba:#16161B;--ash:#35353F;--bl:#FF5A00;--em:#FFA21F;--bo:#F2ECE6;--sm:#9C98A5}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ob);color:var(--bo);font:17px/1.5 Outfit,system-ui,sans-serif}
+body{padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0%,#3a1a08 0%,#0C0C0F 60%) no-repeat,var(--ob)}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.hero{display:flex;align-items:center;gap:16px}
+.hero img{width:76px;height:76px;border-radius:18px;flex:none}
+h1{margin:0;font-size:38px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
+.sub{margin:4px 0 0;color:var(--sm)}
+.card{background:var(--ba);border:1px solid var(--ash);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.card.pick{border-color:var(--bl);box-shadow:0 0 0 1px var(--bl) inset}
+.card h2{margin:0;font-size:21px}
+.tag{font-size:13px;font-weight:800;color:#160800;background:var(--em);border-radius:8px;padding:2px 8px;align-self:flex-start}
+.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:28px;font-weight:800;font-size:18px;text-decoration:none;background:linear-gradient(135deg,var(--em),var(--bl));color:#160800}
+.btn.ghost{background:none;border:1.5px solid var(--bl);color:var(--bl)}
+ol{margin:0;padding-left:22px;color:var(--bo)}
+ol li{margin:4px 0}
+.dim{color:var(--sm);font-size:15px;margin:0}
+details summary{cursor:pointer;color:var(--em);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="play/icons/icon-192.png" alt="">
+    <div><h1>ManaFold</h1><p class="sub">Commander life totals that stay in step on every phone at the table.</p></div>
+  </div>
+
+  <section class="card" id="android">
+    <span class="tag hide-me">Your device</span>
+    <h2>Android phone or tablet</h2>
+    <p class="dim">The full app: live rooms, decks, game history and the card scanner.</p>
+    <a class="btn" href="https://github.com/KT-P7/ManaFold-releases/releases/latest/download/ManaFold.apk">Download the app</a>
+    <ol>
+      <li>Open the downloaded <b>ManaFold.apk</b>.</li>
+      <li>If asked, allow installs from your browser, then tap <b>Install</b>.</li>
+      <li>Open ManaFold, go to <b>Play</b>, and tap <b>Join room</b> with the host's code.</li>
+    </ol>
+    <p class="dim">Updates arrive inside the app after that.</p>
+  </section>
+
+  <section class="card" id="apple">
+    <span class="tag hide-me">Your device</span>
+    <h2>iPhone or iPad</h2>
+    <p class="dim">Play in Safari and join the same live rooms. No App Store needed.</p>
+    <a class="btn" href="play/">Open ManaFold Play</a>
+    <ol>
+      <li>Open it in <b>Safari</b>.</li>
+      <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>, so it opens like an app.</li>
+      <li>Type your name and the host's room code, then tap <b>Join</b>.</li>
+    </ol>
+  </section>
+
+  <section class="card" id="desktop">
+    <span class="tag hide-me">Your device</span>
+    <h2>PC or Mac</h2>
+    <p class="dim">Play in any web browser: handy as a big scoreboard on a laptop or TV.</p>
+    <a class="btn" href="play/">Open ManaFold Play</a>
+  </section>
+
+  <p class="dim">Free, no account or login. Only names and life totals are shared during a game.</p>
+</main>
+<script>
+{
+  const ua = navigator.userAgent;
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const kind = /Android/i.test(ua) ? "android" : apple ? "apple" : "desktop";
+  // Put the matching option first and mark it.
+  const main = document.querySelector("main"), pick = document.getElementById(kind);
+  main.insertBefore(pick, main.children[1]);
+  pick.classList.add("pick");
+  document.querySelectorAll(".hide-me").forEach((t) => { if (t.parentElement !== pick) t.remove(); });
+}
+</script>
+</body>
+</html>
