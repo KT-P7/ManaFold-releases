@@ -28,8 +28,7 @@
       });
     },
     read: function (p) { return fb().then(function (f) { return f.d.get(f.d.ref(f.db, p)).then(function (s) { return s.exists() ? JSON.stringify(s.val()) : ""; }); }); },
-    // Resolves "ok", or "ERR:<code>" (e.g. ERR:PERMISSION_DENIED) so the app can tell a refused write from no internet.
-    update: function (json) { return fb().then(function (f) { return f.d.update(f.d.ref(f.db), JSON.parse(json)).then(function () { return "ok"; }, function (e) { return "ERR:" + String((e && (e.code || e.message)) || e); }); }); },
+    update: function (json) { return fb().then(function (f) { return f.d.update(f.d.ref(f.db), JSON.parse(json)).then(function () { return "ok"; }); }); },
     listen: function (p, id) {
       fb().then(function (f) {
         var r = f.d.ref(f.db, p);
