@@ -20,6 +20,37 @@
     return ready;
   }
   var listeners = {}, queue = [];
+  // Big things (the collection) live in IndexedDB: localStorage is only about 5 MB, far too small for 25,000 cards.
+  function idb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open("manafold", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  window.mfIdb = {
+    get: function (k) {
+      return idb().then(function (db) {
+        return new Promise(function (res) {
+          var q = db.transaction("kv").objectStore("kv").get(k);
+          q.onsuccess = function () { res(q.result == null ? "" : String(q.result)); };
+          q.onerror = function () { res(""); };
+        });
+      }).catch(function () { return ""; });
+    },
+    put: function (k, v) {
+      return idb().then(function (db) {
+        return new Promise(function (res) {
+          var tx = db.transaction("kv", "readwrite");
+          tx.objectStore("kv").put(v, k);
+          tx.oncomplete = function () { res("ok"); };
+          tx.onerror = function () { res("ERR"); };
+          tx.onabort = function () { res("ERR"); };
+        });
+      }).catch(function () { return "ERR"; });
+    }
+  };
   window.mfVault = {
     signIn: function () {
       return fb().then(function (f) {
@@ -30,9 +61,10 @@
     read: function (p) { return fb().then(function (f) { return f.d.get(f.d.ref(f.db, p)).then(function (s) { return s.exists() ? JSON.stringify(s.val()) : ""; }); }); },
     // Resolves "ok", or "ERR:<code>" (e.g. ERR:PERMISSION_DENIED) so the app can tell a refused write from no internet.
     update: function (json) { return fb().then(function (f) { return f.d.update(f.d.ref(f.db), JSON.parse(json)).then(function () { return "ok"; }, function (e) { return "ERR:" + String((e && (e.code || e.message)) || e); }); }); },
-    listen: function (p, id) {
+    listen: function (p, id, since) {
       fb().then(function (f) {
         var r = f.d.ref(f.db, p);
+        if (since > 0) r = f.d.query(r, f.d.orderByChild("t"), f.d.startAt(since));
         var cb = function (s) { queue.push([id, s.key, JSON.stringify(s.val())]); };
         var a = f.d.onChildAdded(r, cb), b = f.d.onChildChanged(r, cb);
         listeners[id] = function () { a(); b(); };
