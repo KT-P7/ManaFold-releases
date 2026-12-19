@@ -21,13 +21,15 @@
   }
   var listeners = {}, queue = [];
   // Big things (the collection) live in IndexedDB: localStorage is only about 5 MB, far too small for 25,000 cards.
+  var dbp = null;
   function idb() {
-    return new Promise(function (res, rej) {
+    if (!dbp) dbp = new Promise(function (res, rej) {
       var r = indexedDB.open("manafold", 1);
       r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
-      r.onsuccess = function () { res(r.result); };
-      r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () { r.result.onclose = function () { dbp = null; }; res(r.result); };
+      r.onerror = function () { dbp = null; rej(r.error); };
     });
+    return dbp;
   }
   window.mfIdb = {
     get: function (k) {
@@ -39,17 +41,97 @@
         });
       }).catch(function () { return ""; });
     },
-    put: function (k, v) {
+    put: function (k, v) { return track(putRaw(k, v)); }
+  };
+  function putRaw(k, v) {
+    return idb().then(function (db) {
+      return new Promise(function (res) {
+        var tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(v, k);
+        tx.oncomplete = function () { res("ok"); };
+        tx.onerror = function () { res("ERR"); };
+        tx.onabort = function () { res("ERR"); };
+      });
+    }).catch(function () { return "ERR"; });
+  }
+  // What the app shows as "Saved on this PC": writes in flight, the last good save, and whether the browser refused one.
+  var st = { pending: 0, saved: 0, err: "", used: 0, quota: 0, persisted: false };
+  function track(p) {
+    st.pending++;
+    return p.then(function (r) { st.pending--; if (r === "ok") { st.saved = Date.now(); st.err = ""; } else st.err = "write"; return r; });
+  }
+  function estimate() {
+    try { navigator.storage.estimate().then(function (e) { st.used = e.usage || 0; st.quota = e.quota || 0; }); } catch (e) {}
+  }
+  // Everything small (settings, decks, nights, drafts...) is kept in memory and written to IndexedDB, which has room; localStorage is only the fallback.
+  var mem = {}, queue2 = {}, timer = null, mode = "idb";
+  function flush() {
+    timer = null;
+    var q = queue2; queue2 = {};
+    var keys = Object.keys(q); if (!keys.length) return;
+    st.pending++;
+    idb().then(function (db) {
+      return new Promise(function (res) {
+        var tx = db.transaction("kv", "readwrite"), os = tx.objectStore("kv");
+        keys.forEach(function (k) { if (q[k] === null) os.delete("t:" + k); else os.put(q[k], "t:" + k); });
+        tx.oncomplete = function () { res("ok"); };
+        tx.onerror = function () { res("ERR"); };
+        tx.onabort = function () { res("ERR"); };
+      });
+    }).catch(function () { return "ERR"; }).then(function (r) {
+      st.pending--;
+      if (r === "ok") { st.saved = Date.now(); st.err = ""; estimate(); }
+      else { st.err = "write"; keys.forEach(function (k) { if (q[k] !== null && !(k in queue2)) { try { localStorage.setItem(k, q[k]); } catch (e) {} } }); }
+    });
+  }
+  function queueWrite(k, v) { queue2[k] = v; if (!timer) timer = setTimeout(flush, 250); }
+  window.addEventListener("pagehide", function () { if (timer) { clearTimeout(timer); flush(); } });
+  window.mfStore = {
+    init: function () {
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { st.persisted = !!p; }); } catch (e) {}
+      estimate();
       return idb().then(function (db) {
         return new Promise(function (res) {
-          var tx = db.transaction("kv", "readwrite");
-          tx.objectStore("kv").put(v, k);
-          tx.oncomplete = function () { res("ok"); };
-          tx.onerror = function () { res("ERR"); };
-          tx.onabort = function () { res("ERR"); };
+          var q = db.transaction("kv").objectStore("kv").openCursor(IDBKeyRange.bound("t:", "t:\uffff"));
+          q.onsuccess = function () { var c = q.result; if (c) { mem[c.key.slice(2)] = String(c.value); c.continue(); } else res(); };
+          q.onerror = function () { res(); };
         });
-      }).catch(function () { return "ERR"; });
-    }
+      }).then(function () {
+        // Move anything an older version kept in localStorage across, and only remove it once it is safely in IndexedDB.
+        var moved = [];
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k.indexOf("manafold.") === 0 && !(k in mem)) moved.push(k);
+          }
+        } catch (e) {}
+        return Promise.all(moved.map(function (k) {
+          var v = null; try { v = localStorage.getItem(k); } catch (e) {}
+          if (v === null) return null;
+          mem[k] = v;
+          return putRaw("t:" + k, v).then(function (r) { if (r === "ok") { try { localStorage.removeItem(k); } catch (e) {} } });
+        }));
+      }).then(function () { return "ok"; }, function () { mode = "ls"; return "ls"; });
+    },
+    load: function (k) {
+      if (mode === "ls") { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+    },
+    save: function (k, v) {
+      if (mode === "ls") { try { localStorage.setItem(k, v); st.saved = Date.now(); st.err = ""; } catch (e) { st.err = "write"; } return; }
+      mem[k] = v; queueWrite(k, v);
+    },
+    remove: function (k) {
+      if (mode === "ls") { try { localStorage.removeItem(k); } catch (e) {} return; }
+      delete mem[k]; queueWrite(k, null);
+      try { localStorage.removeItem(k); } catch (e) {}
+    },
+    clear: function () {
+      Object.keys(mem).forEach(function (k) { queueWrite(k, null); delete mem[k]; });
+      try { var ks = []; for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); ks.forEach(function (k) { if (k.indexOf("manafold.") === 0) localStorage.removeItem(k); }); } catch (e) {}
+    },
+    dump: function () { return JSON.stringify(mem); },
+    status: function () { return [st.pending + (timer ? 1 : 0), st.saved, st.err, st.used, st.quota, st.persisted ? 1 : 0, mode].join("|"); }
   };
   window.mfVault = {
     signIn: function () {

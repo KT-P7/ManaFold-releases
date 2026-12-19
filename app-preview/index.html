@@ -28,6 +28,18 @@
   #diag pre { white-space: pre-wrap; word-break: break-word; background: #17171C; border: 1px solid #2A2A33; border-radius: 10px; padding: 12px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #C9C4CF; }
   #diag button { font: 600 16px system-ui, sans-serif; padding: 12px 18px; border-radius: 12px; border: 0; background: #FF5A00; color: #0C0C0F; margin: 6px 8px 0 0; }
 </style>
+<script>
+  // Start with the colour scheme you last used, so a light page doesn't flash dark while it loads.
+  try {
+    var bg = localStorage.getItem('mfBg');
+    if (/^#[0-9a-f]{6}$/i.test(bg)) {
+      var n = parseInt(bg.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+      var st = document.createElement('style');
+      st.textContent = 'html,body,#app{background:' + bg + '!important}' + (lum > 0.6 ? '#loading{color:#1C1A1D}#loading .bar{background:#E6E0D9}#loading small{color:#5E5A63!important}' : '');
+      document.head.appendChild(st);
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
 <div id="app"></div>
