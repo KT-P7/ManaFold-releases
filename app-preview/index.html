@@ -43,13 +43,20 @@
     function gl2() { try { var c = document.createElement('canvas'); var g = c.getContext('webgl2'); return g ? 'yes (' + (g.getParameter(g.MAX_TEXTURE_SIZE)) + ')' : 'NO'; } catch (e) { return 'error ' + e; } }
     function wasmgc() { try { return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0])) ? 'yes' : 'NO'; } catch (e) { return 'NO (' + e + ')'; } }
     window.mfInfo = function () {
-      var c = document.querySelector('canvas') || (document.querySelector('#app') && document.querySelector('#app').shadowRoot && document.querySelector('#app').shadowRoot.querySelector('canvas'));
+      // The app's canvas sits inside nested shadow roots, so search through them.
+      function findCanvas(root) {
+        var f = root.querySelector('canvas'); if (f) return f;
+        var all = root.querySelectorAll('*');
+        for (var k = 0; k < all.length; k++) { if (all[k].shadowRoot) { var r = findCanvas(all[k].shadowRoot); if (r) return r; } }
+        return null;
+      }
+      var c = null; try { c = findCanvas(document); } catch (e) {}
       return [
         'Browser: ' + navigator.userAgent,
         'Screen: ' + screen.width + 'x' + screen.height + ' @' + devicePixelRatio + 'x, window ' + innerWidth + 'x' + innerHeight,
         'WebAssembly: ' + (typeof WebAssembly) + ', GC: ' + wasmgc() + ', WebGL2: ' + gl2(),
         'Memory: ' + (navigator.deviceMemory || '?') + ' GB, CPU cores: ' + (navigator.hardwareConcurrency || '?'),
-        'App ready: ' + ready + ' after ' + Math.round((Date.now() - started) / 1000) + ' s, canvas: ' + (c ? c.width + 'x' + c.height : 'none'),
+        'App ready: ' + ready + ', page open ' + Math.round((Date.now() - started) / 1000) + ' s, canvas: ' + (c ? c.width + 'x' + c.height + ' (shown ' + Math.round(c.getBoundingClientRect().width) + 'x' + Math.round(c.getBoundingClientRect().height) + ')' : 'none'),
         'Build: ' + (document.querySelector('script[src^="manafold.js"]') ? 'script added' : 'script not added'),
         'Errors (' + errs.length + '):'
       ].concat(errs.slice(-8)).join('\n');
