@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ManaFold">
-<title>ManaFold (web preview)</title>
+<title>ManaFold</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -84,10 +84,11 @@
       try { if (window.caches) caches.keys().then(function (k) { k.forEach(function (n) { caches.delete(n); }); }); } catch (e) {}
       location.replace(location.pathname + '?r=' + Date.now());
     };
+    // Safety net: only if the app still hasn't drawn after 8 seconds, offer a help button.
+    setTimeout(function () { if (!ready) { var b = document.getElementById('blank'); if (b) b.style.display = 'block'; } }, 8000);
     window.mfReady = function () {
+      var bb = document.getElementById('blank'); if (bb) bb.style.display = 'none';
       ready = true; var l = document.getElementById('loading'); if (l) l.remove();
-      // Safety net: a blank white canvas gives no error, so offer a help button for a short while after start.
-      setTimeout(function () { var b = document.getElementById('blank'); if (b) { b.style.display = 'block'; setTimeout(function () { b.style.display = 'none'; }, 25000); } }, 3000);
     };
     function note(t) { errs.push(new Date().toISOString().substr(11, 8) + ' ' + String(t).substr(0, 400)); setTimeout(function () { if (document.getElementById('diag').style.display !== 'block') mfDiag(); }, 600); }
     window.addEventListener('error', function (e) { note((e.message || 'error') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '') + (e.target && e.target.src ? ' loading ' + e.target.src.split('/').pop() : '')); }, true);
