@@ -37,6 +37,7 @@ h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
 .btn.main{background:linear-gradient(135deg,var(--em),var(--bl));color:#160800}
 .btn.ghost{border:1.5px solid var(--bl);color:var(--bl)}
 .btn:disabled{opacity:.5}
+a.btn{text-decoration:none}
 .seg{display:flex;gap:4px;background:var(--ob);border:1px solid var(--ash);border-radius:14px;padding:4px}
 .seg button{flex:1;height:40px;border-radius:10px;font-weight:800}
 .seg button.on{background:var(--bl);color:#160800}
@@ -118,6 +119,8 @@ h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
     <h2>Join a game</h2>
     <input id="codeIn" class="field" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" inputmode="text">
     <button id="joinBtn" class="btn main">Join</button>
+    <a id="appBtn" class="btn ghost hide" href="#">Open in the ManaFold app</a>
+    <p id="appHint" class="lbl hide" style="margin:0;text-align:center">App not installed? <a href="../" style="color:var(--bl)">Get it here</a>.</p>
   </div>
   <div class="card">
     <h2>Host a game</h2>

@@ -273,6 +273,7 @@ function drawSheet() {
     const log = room.log ? Object.values(room.log).slice(-6).reverse() : [];
     const phones = room.phones ? Object.keys(room.phones).length : 1;
     html = `<h2>Room ${esc(code)}</h2><p class="lbl">${phones} phone${phones === 1 ? "" : "s"} connected. Read the code out so others can join.</p>
+      ${onAndroid ? `<a class="btn main" href="manafold://room/${esc(code)}">Open in the ManaFold app</a>` : ""}
       <button class="btn ghost" data-open="seats">Change my seats</button>
       <button class="btn ghost" data-newgame>New game (reset everyone)</button>
       ${log.length ? `<div class="lbl">Latest changes</div><div class="log">${log.map((l) => `<div>${esc(l.by)}: ${esc(l.t)}</div>`).join("")}</div>` : ""}
@@ -373,6 +374,16 @@ mineOnly = store.get("mineOnly", !(Math.min(innerWidth, innerHeight) >= 600 || i
 const fromLink = location.hash.replace("#", "").toUpperCase();
 if (/^[A-HJ-NP-Z2-9]{4}$/.test(fromLink)) $("codeIn").value = fromLink;
 else $("codeIn").value = store.get("lastCode", "") || "";
+// Android phones can hand the room to the ManaFold app (same room, host's settings come across). Other devices keep this page.
+const onAndroid = /Android/i.test(navigator.userAgent);
+function appLink() {
+  const c = $("codeIn").value;
+  const ok = onAndroid && /^[A-HJ-NP-Z2-9]{4}$/.test(c);
+  $("appBtn").classList.toggle("hide", !ok); $("appHint").classList.toggle("hide", !ok);
+  if (ok) $("appBtn").href = "manafold://room/" + c;
+}
+$("codeIn").addEventListener("input", appLink);
+appLink();
 
 // ---------- Keep the screen on, toasts, offline ----------
 async function keepAwake() {
