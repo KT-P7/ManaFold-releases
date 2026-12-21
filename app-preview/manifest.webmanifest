@@ -1,5 +1,5 @@
 {
-  "name": "ManaFold (web preview)",
+  "name": "ManaFold",
   "short_name": "ManaFold",
   "start_url": "./",
   "display": "standalone",
