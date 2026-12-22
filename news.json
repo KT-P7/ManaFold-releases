@@ -1,5 +1,10 @@
 [
   {
+    "title": "Test post: just checking the news",
+    "text": "This is a test from the ManaFold team to see how news shows up in the app. Nothing you need to do. Tap to open the ManaFold share page.",
+    "link": "https://kt-p7.github.io/ManaFold-releases/"
+  },
+  {
     "title": "Welcome to ManaFold",
     "text": "Decks, Play and Collection in one place. News from the ManaFold team will show up here."
   }
