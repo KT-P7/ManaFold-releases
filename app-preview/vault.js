@@ -128,6 +128,8 @@
     },
     clear: function () {
       Object.keys(mem).forEach(function (k) { queueWrite(k, null); delete mem[k]; });
+      // Bigger things saved on their own (collection, prices, suggestions, the combo list).
+      idb().then(function (db) { db.transaction("kv", "readwrite").objectStore("kv").delete(IDBKeyRange.bound("manafold.", "manafold.\uffff")); }).catch(function () {});
       try { var ks = []; for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); ks.forEach(function (k) { if (k.indexOf("manafold.") === 0) localStorage.removeItem(k); }); } catch (e) {}
     },
     dump: function () { return JSON.stringify(mem); },
