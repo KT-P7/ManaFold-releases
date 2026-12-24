@@ -174,4 +174,46 @@
       });
     }
   };
+  // A short note over the app ("Copied").
+  var noteTimer = null;
+  window.mfNote = function (text) {
+    var e = document.getElementById("mfNoteBox");
+    if (!e) { e = document.createElement("div"); e.id = "mfNoteBox"; e.style.cssText = "position:fixed;z-index:51;left:50%;transform:translateX(-50%);bottom:96px;max-width:90vw;padding:10px 18px;border-radius:20px;border:1px solid #FF5A00;background:#17171C;color:#F2ECE6;font:600 14px system-ui,sans-serif;pointer-events:none"; document.body.appendChild(e); }
+    e.textContent = text;
+    clearTimeout(noteTimer); noteTimer = setTimeout(function () { e.remove(); }, 2500);
+  };
+
+  // Live Play rooms: the same database, with changes handed straight to the app as they arrive.
+  var liveStops = {}, liveN = 0;
+  function at(f, p) { return f.d.ref(f.db, p); }
+  function lost(e) { console.warn("live room: " + ((e && (e.code || e.message)) || e)); }
+  // Guest sign-in happens first; writes after it go out in the order they were made.
+  var chain = Promise.resolve();
+  function send(work) { var p = chain.then(function () { return fb(); }).then(function (f) { return { w: work(f) }; }); chain = p.catch(function () {}); return p.then(function (x) { return x.w; }); }
+  window.mfLive = {
+    get: function (p) { return fb().then(function (f) { return f.d.get(at(f, p)); }).then(function (s) { return s.exists() ? JSON.stringify(s.val()) : ""; }); },
+    write: function (p, json) { return send(function (f) { return f.d.set(at(f, p), JSON.parse(json)); }).then(function () { return "ok"; }); },
+    set: function (p, json) { send(function (f) { f.d.set(at(f, p), JSON.parse(json)).catch(lost); }).catch(lost); },
+    update: function (p, json) { send(function (f) { f.d.update(at(f, p), JSON.parse(json)).catch(lost); }).catch(lost); },
+    gone: function (p) { send(function (f) { f.d.onDisconnect(at(f, p)).remove().catch(lost); }).catch(lost); },
+    listen: function (p, onValue, onLost) {
+      var id = "v" + (++liveN), off = false;
+      liveStops[id] = function () { off = true; };
+      fb().then(function (f) {
+        if (off) return;
+        liveStops[id] = f.d.onValue(at(f, p), function (s) { onValue(s.exists() ? JSON.stringify(s.val()) : ""); }, function (e) { onLost(String((e && e.message) || e)); });
+      }).catch(function (e) { onLost(String((e && e.message) || e)); });
+      return id;
+    },
+    stop: function (id) { if (liveStops[id]) { liveStops[id](); delete liveStops[id]; } },
+    // Take a place only if it's free, or whoever held it was last seen before "stale" (-1: only if free).
+    claim: function (p, json, stale) {
+      return fb().then(function (f) {
+        return f.d.runTransaction(at(f, p), function (cur) {
+          if (cur !== null && (stale < 0 || (cur.last && cur.last > stale))) return;
+          return JSON.parse(json);
+        });
+      }).then(function (r) { return r.committed ? "yes" : ""; }, function () { return ""; });
+    }
+  };
 })();

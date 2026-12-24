@@ -22,7 +22,11 @@
   #inapp { display: none; position: fixed; z-index: 97; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) 14px 10px; background: #FF5A00; color: #0C0C0F; font: 600 14px/1.35 system-ui, sans-serif; }
   #inapp a { color: #0C0C0F; }
   #inapp button { float: right; margin-left: 8px; border: 0; background: none; font: 700 18px system-ui; color: #0C0C0F; }
-  #old { display: none; padding: 24px; font: 16px/1.5 system-ui, sans-serif; }
+  /* Fixed and above #app, which is fixed with a solid background and would otherwise hide this. */
+  #old { display: none; position: fixed; inset: 0; z-index: 96; overflow: auto; background: #0C0C0F; color: #F2ECE6; padding: max(48px, env(safe-area-inset-top)) 24px 24px; font: 16px/1.5 system-ui, sans-serif; }
+  #old h2 { color: #FF5A00; margin: 0 0 12px; font-size: 22px; line-height: 1.25; }
+  #old a { display: block; margin: 18px 0; padding: 14px; border-radius: 12px; background: #FF5A00; color: #0C0C0F; font-weight: 700; text-align: center; text-decoration: none; }
+  #old small { color: #9C98A5; font-size: 13px; }
   #diag { display: none; position: fixed; inset: 0; z-index: 99; overflow: auto; background: #0C0C0F; color: #F2ECE6; padding: max(24px, env(safe-area-inset-top)) 20px 24px; font: 15px/1.45 system-ui, sans-serif; }
   #diag h2 { color: #FF5A00; margin: 0 0 8px; font-size: 20px; }
   #diag pre { white-space: pre-wrap; word-break: break-word; background: #17171C; border: 1px solid #2A2A33; border-radius: 10px; padding: 12px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #C9C4CF; }
@@ -46,7 +50,12 @@
 <div id="loading"><span style="color:#FF5A00">ManaFold</span><div class="bar"><i></i></div><small style="color:#9C98A5;font-weight:400">Loading ManaFold…</small></div>
 <button id="blank" onclick="this.style.display='none';mfDiag('Screen blank or stuck?','Please screenshot this whole screen and send it on. Then try the buttons below.')">Blank or stuck screen? Tap here</button>
 <div id="inapp"><button onclick="this.parentNode.style.display='none'">×</button>This looks like an in-app browser (Messenger, Facebook, Instagram…) and ManaFold may stay blank here. Open this link in <b>Safari</b> (or Chrome): tap the <b>⋯</b> or share icon, then <b>Open in Browser</b>. Only joining a game? <a href="../play/">Use Play only</a>.</div>
-<div id="old">This browser is too old for ManaFold. On iPhone or iPad, update to iOS 18.2 or newer. On a PC, use a current Chrome, Edge, Firefox or Safari.</div>
+<div id="old"><h2>This browser can't run the full ManaFold</h2>
+<p><b>iPhone or iPad:</b> update to iOS 18.2 or newer (Settings, General, Software Update). That needs an iPhone XS, XR or newer.</p>
+<p>Already up to date? Lockdown Mode can also block ManaFold.</p>
+<p><b>PC or Mac:</b> use a current Chrome, Edge, Firefox or Safari.</p>
+<a href="../play/">Join a game (Play only)</a>
+<small id="oldinfo"></small></div>
 <div id="diag"><h2 id="dt">Something stopped the app loading</h2><p id="dm">Please take a screenshot of this whole screen and send it to whoever shared the link. Then try the buttons below.</p><pre id="dp"></pre><button onclick="location.reload()">Try again</button><button onclick="mfClear()">Clear and reload</button><button style="background:#2A2A33;color:#F2ECE6" onclick="document.getElementById('diag').style.display='none'">Close</button><p style="margin-top:18px">Only need to join a game? The simple version works on any phone:</p><a href="../play/" style="display:inline-block;font:600 16px system-ui,sans-serif;padding:12px 18px;border-radius:12px;background:#FF5A00;color:#0C0C0F;text-decoration:none">Join a game (Play only)</a></div>
 <script>
   // Self-check: if the app errors, loses its graphics, or never finishes loading, show what happened instead of a blank screen.
@@ -107,7 +116,12 @@
     if (/FBAN|FBAV|FB_IAB|FBIOS|Instagram|MicroMessenger|Snapchat|TikTok|musical_ly|LinkedInApp|Line\/|Twitter/i.test(navigator.userAgent)) document.getElementById('inapp').style.display = 'block';
     var ok = false;
     try { ok = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0])); } catch (e) {}
-    if (!ok) { document.getElementById('loading').style.display = 'none'; document.getElementById('old').style.display = 'block'; return; }
+    if (!ok) {
+      window.mfReady(); // stops the "blank screen" and "still loading" timers
+      var v = /Version\/([\d.]+)/.exec(navigator.userAgent);
+      document.getElementById('oldinfo').textContent = (v ? 'This browser says it is version ' + v[1] + '. ' : '') + 'Still stuck? Screenshot this and send it on.';
+      document.getElementById('old').style.display = 'block'; return;
+    }
     var s = document.createElement('script'); s.src = 'manafold.js'; document.body.appendChild(s);
   })();
 </script>
